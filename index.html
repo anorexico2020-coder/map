@@ -3,12 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Brión Conecta — Mapa Real del Municipio Brión</title>
-
-<!-- Leaflet CSS & JS para el mapa real con calles y vista satelital -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
+<title>Brión Conecta — Municipio Brión</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -25,8 +20,8 @@
     --info: #3b82f6;
     --success: #10b981;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
-    --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.18);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+    --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
     --radius: 12px;
   }
 
@@ -42,17 +37,16 @@
     overflow: hidden;
   }
 
-  /* Header */
   header {
     background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-    color: white;
+    color: #fff;
     padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     box-shadow: var(--shadow-md);
-    z-index: 1000;
+    z-index: 30;
     flex-shrink: 0;
   }
   .brand { display: flex; align-items: center; gap: 10px; }
@@ -71,28 +65,18 @@
     border: none; border-radius: 8px; padding: 8px 13px;
     font-size: 0.84rem; font-weight: 600; cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
-    transition: all 0.15s ease;
+    transition: transform 0.12s ease, background 0.15s ease;
     text-decoration: none;
   }
   .btn:active { transform: scale(0.97); }
-  .btn-report-cta { background: #fbbf24; color: #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
-  .btn-report-cta:hover { background: #f59e0b; }
-  .btn-report-cta.active { background: #ef4444; color: white; animation: pulseRing 1.5s infinite; }
-  .btn-primary { background: var(--primary); color: white; }
+  .btn-report-cta { background: #fbbf24; color: #0f172a; }
+  .btn-report-cta.active { background: #ef4444; color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover { background: var(--primary-dark); }
   .btn-secondary { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
-  .btn-secondary:hover { background: #e2e8f0; }
-  .btn-whatsapp { background: #16a34a; color: white; }
-  .btn-whatsapp:hover { background: #15803d; }
+  .btn-whatsapp { background: #16a34a; color: #fff; }
   .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
 
-  @keyframes pulseRing {
-    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
-    70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-  }
-
-  /* Cintillo de avisos */
   .notice-bar {
     background: #fef3c7;
     border-bottom: 1px solid #fde68a;
@@ -104,11 +88,9 @@
     justify-content: space-between;
     gap: 10px;
     flex-shrink: 0;
-    z-index: 950;
   }
   .notice-scroll { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-  /* Contenedor principal */
   .app-container {
     display: flex;
     flex: 1;
@@ -116,40 +98,38 @@
     position: relative;
   }
 
-  /* Contenedor del Mapa Real */
   .map-wrapper {
     flex: 1;
     position: relative;
-    background: #cbd5e1;
+    background: #bae6fd;
     overflow: hidden;
+    user-select: none;
+    touch-action: none;
   }
-  #realMap {
+  .map-wrapper.reporting-mode { cursor: crosshair !important; }
+  .map-wrapper.grabbing { cursor: grabbing; }
+  .map-wrapper:not(.reporting-mode):not(.grabbing) { cursor: grab; }
+
+  #mapCanvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    z-index: 1;
-  }
-  .reporting-cursor .leaflet-container {
-    cursor: crosshair !important;
+    display: block;
   }
 
-  /* Controles flotantes sobre el mapa */
   .map-hud-top {
     position: absolute;
-    top: 12px; left: 54px; right: 12px;
+    top: 12px; left: 12px; right: 12px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
     gap: 8px;
     pointer-events: none;
-    z-index: 800;
+    z-index: 15;
   }
-  .hud-group {
-    pointer-events: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .hud-group { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; }
   .layer-pills {
     background: rgba(255,255,255,0.96);
     padding: 4px;
@@ -165,7 +145,7 @@
     font-size: 0.77rem; font-weight: 600;
     color: var(--text-muted); cursor: pointer;
   }
-  .pill-btn.active { background: var(--primary); color: white; }
+  .pill-btn.active { background: var(--primary); color: #fff; }
 
   .report-banner-guide {
     pointer-events: auto;
@@ -178,24 +158,41 @@
     display: none;
     align-items: center;
     gap: 10px;
-    border: 1px solid #475569;
   }
   .report-banner-guide.visible { display: flex; }
 
-  /* Accesos rápidos a sectores */
+  .map-controls {
+    position: absolute;
+    bottom: 72px; left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 15;
+  }
+  .map-ctrl-btn {
+    width: 36px; height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1.15rem; font-weight: 700;
+    color: var(--text);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    display: grid; place-items: center;
+  }
+
   .sector-quickbar {
     position: absolute;
-    bottom: 36px; left: 12px; right: 12px;
+    bottom: 34px; left: 12px; right: 12px;
     display: flex;
     gap: 6px;
     overflow-x: auto;
-    padding-bottom: 4px;
-    z-index: 800;
-    pointer-events: auto;
+    padding-bottom: 3px;
+    z-index: 15;
   }
   .sector-quickbar::-webkit-scrollbar { height: 4px; }
   .sector-chip {
-    background: rgba(255,255,255,0.95);
+    background: rgba(255,255,255,0.96);
     border: 1px solid var(--border);
     padding: 5px 10px;
     border-radius: 99px;
@@ -206,7 +203,7 @@
     cursor: pointer;
     box-shadow: var(--shadow-sm);
   }
-  .sector-chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+  .sector-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
 
   .coords-bar {
     position: absolute;
@@ -217,54 +214,27 @@
     border-radius: 6px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.71rem;
-    z-index: 800;
+    z-index: 15;
     pointer-events: none;
   }
 
   .map-legend {
     position: absolute;
-    top: 62px; right: 12px;
+    top: 58px; right: 12px;
     background: rgba(255,255,255,0.95);
     padding: 8px 11px;
     border-radius: 10px;
     border: 1px solid var(--border);
     box-shadow: var(--shadow-md);
     font-size: 0.72rem;
-    z-index: 800;
+    z-index: 15;
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
   .legend-row { display: flex; align-items: center; gap: 6px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
-  /* Marcadores personalizados en Leaflet */
-  .custom-pin {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50% 50% 50% 0;
-    transform: rotate(-45deg);
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.38);
-    color: white;
-    font-weight: 800;
-    font-size: 12px;
-  }
-  .custom-pin span { transform: rotate(45deg); }
-  .biz-pin {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    background: #7c3aed;
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.38);
-    color: white;
-    font-size: 13px;
-  }
-
-  /* Panel Lateral */
   .sidebar {
     width: 410px;
     max-width: 100%;
@@ -272,8 +242,7 @@
     border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    z-index: 900;
-    box-shadow: -4px 0 16px rgba(15,23,42,0.08);
+    z-index: 20;
   }
 
   .tabs-nav {
@@ -311,11 +280,9 @@
   }
   .tab-btn.active .badge-count { background: var(--primary-light); color: var(--primary-dark); }
 
-  /* Filtros */
   .filters-box {
     padding: 10px 14px;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -327,9 +294,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 0.84rem;
-    outline: none;
   }
-  .search-input:focus { border-color: var(--primary); }
   .filter-row { display: flex; gap: 8px; }
   .filter-select {
     flex: 1;
@@ -338,7 +303,6 @@
     border-radius: 8px;
     font-size: 0.8rem;
     background: var(--surface-alt);
-    color: var(--text);
   }
 
   .panel-body {
@@ -350,7 +314,6 @@
     gap: 12px;
   }
 
-  /* Tarjetas */
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -358,23 +321,14 @@
     padding: 12px;
     box-shadow: var(--shadow-sm);
     cursor: pointer;
-    transition: border-color 0.15s;
   }
-  .card:hover { border-color: #94a3b8; }
   .card.selected { border: 2px solid var(--primary); background: #f0fdfa; }
-
   .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
-  .card-title { font-weight: 700; font-size: 0.92rem; line-height: 1.25; }
+  .card-title { font-weight: 700; font-size: 0.92rem; }
   .card-meta { font-size: 0.76rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
   .card-desc { font-size: 0.82rem; color: #334155; line-height: 1.4; margin-bottom: 8px; }
 
-  .badge {
-    padding: 2px 8px;
-    border-radius: 99px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
+  .badge { padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
   .st-Reportado { background: #fee2e2; color: #b91c1c; }
   .st-En-revisión { background: #fef3c7; color: #b45309; }
   .st-En-proceso { background: #dbeafe; color: #1d4ed8; }
@@ -383,92 +337,33 @@
   .st-delivery { background: #e0f2fe; color: #0369a1; }
 
   .card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 8px;
-    border-top: 1px dashed var(--border);
-    gap: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 8px; border-top: 1px dashed var(--border); gap: 8px;
   }
 
-  .catalog-list {
-    background: var(--surface-alt);
-    border-radius: 8px;
-    padding: 8px;
-    margin: 8px 0;
-    font-size: 0.78rem;
-  }
-  .catalog-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 3px 0;
-    border-bottom: 1px solid #e2e8f0;
-  }
+  .catalog-list { background: var(--surface-alt); border-radius: 8px; padding: 8px; margin: 8px 0; font-size: 0.78rem; }
+  .catalog-item { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #e2e8f0; }
   .catalog-item:last-child { border-bottom: none; }
 
-  /* Formularios */
-  .form-card {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-  }
+  .form-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
   .form-card h3 { font-size: 0.98rem; margin-bottom: 10px; color: var(--primary-dark); }
   .form-group { margin-bottom: 10px; }
   .form-group label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
-  .form-control {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.84rem;
-    background: white;
-    font-family: inherit;
-  }
-  .coord-chip {
-    background: #e0f2fe;
-    color: #0369a1;
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
+  .form-control { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.84rem; background: #fff; font-family: inherit; }
+  .coord-chip { background: #e0f2fe; color: #0369a1; padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; }
 
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .stat-box {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-    text-align: center;
-  }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+  .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
   .stat-num { font-size: 1.3rem; font-weight: 800; color: var(--primary); }
   .stat-lbl { font-size: 0.72rem; color: var(--text-muted); }
 
   .toast {
-    position: fixed;
-    bottom: 20px; left: 50%;
+    position: fixed; bottom: 20px; left: 50%;
     transform: translateX(-50%) translateY(80px);
-    background: #0f172a;
-    color: white;
-    padding: 10px 18px;
-    border-radius: 99px;
-    font-size: 0.84rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-lg);
-    z-index: 2000;
-    opacity: 0;
-    transition: all 0.25s ease;
-    pointer-events: none;
+    background: #0f172a; color: #fff;
+    padding: 10px 18px; border-radius: 99px;
+    font-size: 0.84rem; font-weight: 600;
+    z-index: 200; opacity: 0; transition: all 0.25s ease; pointer-events: none;
   }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -478,7 +373,6 @@
     .sidebar { width: 100%; flex: 1; border-left: none; border-top: 1px solid var(--border); }
     .map-legend { display: none; }
     .brand span { display: none; }
-    .map-hud-top { left: 48px; }
   }
 </style>
 </head>
@@ -505,7 +399,6 @@
 </div>
 
 <div class="app-container">
-  <!-- MAPA REAL DEL MUNICIPIO BRIÓN -->
   <div class="map-wrapper" id="mapWrapper">
     <div class="map-hud-top">
       <div class="hud-group">
@@ -521,16 +414,21 @@
       </div>
 
       <div class="report-banner-guide" id="reportGuide">
-        <span>🎯 Toca la calle o esquina exacta en el mapa (luego puedes arrastrar el pin)</span>
+        <span>🎯 Haz clic sobre el mapa para colocar el pin (puedes arrastrarlo)</span>
         <button class="btn btn-sm btn-secondary" onclick="cancelReportMode()">Cancelar</button>
       </div>
     </div>
 
-    <div id="realMap"></div>
+    <canvas id="mapCanvas"></canvas>
 
-    <!-- Leyenda -->
+    <div class="map-controls">
+      <button class="map-ctrl-btn" title="Acercar" onclick="changeZoom(1)">+</button>
+      <button class="map-ctrl-btn" title="Alejar" onclick="changeZoom(-1)">−</button>
+      <button class="map-ctrl-btn" title="Ver todo Brión" onclick="resetView()">⌖</button>
+    </div>
+
     <div class="map-legend">
-      <div style="font-weight:700; margin-bottom:2px; color:#0f172a;">Leyenda</div>
+      <div style="font-weight:700; margin-bottom:2px;">Leyenda</div>
       <div class="legend-row"><span class="dot" style="background:#ef4444"></span> Reportado</div>
       <div class="legend-row"><span class="dot" style="background:#f59e0b"></span> En revisión</div>
       <div class="legend-row"><span class="dot" style="background:#3b82f6"></span> En proceso</div>
@@ -538,14 +436,10 @@
       <div class="legend-row"><span class="dot" style="background:#7c3aed"></span> Emprendedor</div>
     </div>
 
-    <!-- Navegación rápida por sectores reales -->
     <div class="sector-quickbar" id="sectorQuickbar"></div>
-
-    <!-- Coordenadas GPS en vivo -->
     <div class="coords-bar" id="coordsDisplay">10.4832° N, 66.1054° O • Higuerote Centro</div>
   </div>
 
-  <!-- PANEL LATERAL -->
   <aside class="sidebar">
     <nav class="tabs-nav">
       <button class="tab-btn active" data-tab="reports" onclick="switchTab('reports')">
@@ -578,9 +472,6 @@
 <div class="toast" id="toast">Mensaje</div>
 
 <script>
-// ==========================================
-// 1. COORDENADAS GPS REALES DEL MUNICIPIO BRIÓN
-// ==========================================
 const SECTORS = [
   { name: 'Higuerote Centro', lat: 10.4832, lng: -66.1054, zoom: 15 },
   { name: 'Tacarigua',        lat: 10.4536, lng: -66.1678, zoom: 15 },
@@ -591,328 +482,136 @@ const SECTORS = [
   { name: 'La Esperanza',     lat: 10.5180, lng: -66.2210, zoom: 14 }
 ];
 
+const ROADS = [
+  { name: 'Troncal 9', major: true, pts: [[10.435, -66.235], [10.445, -66.198], [10.4536, -66.1678], [10.464, -66.142], [10.476, -66.120], [10.4832, -66.1054]] },
+  { name: 'Vía Carenero - Chirimena', major: true, pts: [[10.472, -66.101], [10.4832, -66.1054], [10.502, -66.108], [10.5256, -66.1139], [10.555, -66.115], [10.585, -66.125], [10.6085, -66.1592]] },
+  { name: 'Vía Curiepe', major: true, pts: [[10.476, -66.120], [10.483, -66.138], [10.4889, -66.1558], [10.505, -66.175]] },
+  { name: 'Vía Sotillo - La Esperanza', major: false, pts: [[10.4536, -66.1678], [10.463, -66.188], [10.4715, -66.2055], [10.495, -66.215], [10.5180, -66.2210]] },
+  { name: 'Calle Comercio', major: false, pts: [[10.481, -66.111], [10.485, -66.101]] },
+  { name: 'Av. Bicentenaria', major: false, pts: [[10.488, -66.112], [10.479, -66.102]] },
+  { name: 'Calle Bolívar', major: false, pts: [[10.486, -66.108], [10.480, -66.106]] },
+  { name: 'Vía Aeropuerto', major: false, pts: [[10.475, -66.118], [10.462, -66.098]] },
+  { name: 'Calle Real Tacarigua', major: false, pts: [[10.451, -66.173], [10.456, -66.162]] },
+  { name: 'Sector La Fundación', major: false, pts: [[10.457, -66.171], [10.450, -66.165]] },
+  { name: 'Calle El Carmen', major: false, pts: [[10.486, -66.160], [10.492, -66.151]] }
+];
+
+const COASTLINE = [
+  [10.635, -66.250], [10.625, -66.190], [10.616, -66.152], [10.618, -66.092],
+  [10.595, -66.082], [10.575, -66.108], [10.545, -66.106], [10.525, -66.105],
+  [10.505, -66.102], [10.483, -66.098], [10.460, -66.092], [10.430, -66.085],
+  [10.430, -66.250]
+];
+
+const RIVERS = [
+  { pts: [[10.525, -66.210], [10.502, -66.175], [10.488, -66.152], [10.484, -66.102]] },
+  { pts: [[10.468, -66.240], [10.455, -66.185], [10.450, -66.140], [10.458, -66.094]] }
+];
+
 const REPORT_CATEGORIES = ['Agua', 'Electricidad', 'Aseo urbano', 'Vialidad', 'Alumbrado público', 'Transporte'];
 const BIZ_CATEGORIES = ['Turismo y Hospedaje', 'Gastronomía Local', 'Alimentos y Pesca', 'Comercio y Servicios', 'Turismo y Deporte'];
 
-// ==========================================
-// 2. DATOS REALISTAS CON COORDENADAS REALES
-// ==========================================
 let state = {
   activeTab: 'reports',
   activeLayer: 'all',
+  mapStyle: 'streets',
   reportingMode: false,
   selectedItemId: null,
   confirmedIds: new Set(),
   tempCoords: null,
   reports: [
-    {
-      id: 'rep-1',
-      title: 'Bote de aguas blancas en tubería matriz',
-      category: 'Agua',
-      sector: 'Higuerote Centro',
-      reference: 'Cerca de la Plaza Bolívar de Higuerote, Av. Rotival',
-      impact: 'Alto',
-      status: 'En proceso',
-      description: 'Filtración fuerte desde hace 4 días que reduce la presión en viviendas cercanas y forma laguna en la vía.',
-      confirmations: 24,
-      lat: 10.4841, lng: -66.1048
-    },
-    {
-      id: 'rep-2',
-      title: 'Fluctuaciones de voltaje y fase caída',
-      category: 'Electricidad',
-      sector: 'Tacarigua',
-      reference: 'Sector La Fundación, vía principal de Tacarigua de Mamporal',
-      impact: 'Crítico',
-      status: 'Reportado',
-      description: 'Dos calles sin fase 220V desde anoche tras fuerte brisa. Riesgo para electrodomésticos.',
-      confirmations: 31,
-      lat: 10.4548, lng: -66.1665
-    },
-    {
-      id: 'rep-3',
-      title: 'Tramo de vialidad socavado hacia la costa',
-      category: 'Vialidad',
-      sector: 'Chirimena',
-      reference: 'Curva El Mirador, carretera hacia Playa Chirimena',
-      impact: 'Alto',
-      status: 'En revisión',
-      description: 'Hundimiento parcial del borde de la carretera. Se recomienda precaución nocturna a conductores.',
-      confirmations: 15,
-      lat: 10.6062, lng: -66.1575
-    },
-    {
-      id: 'rep-4',
-      title: 'Postes sin alumbrado en entrada principal',
-      category: 'Alumbrado público',
-      sector: 'Curiepe',
-      reference: 'Puente sobre el Río Curiepe, entrada al pueblo',
-      impact: 'Medio',
-      status: 'Reportado',
-      description: 'Cuatro luminarias LED apagadas dejan el paso peatonal a oscuras.',
-      confirmations: 19,
-      lat: 10.4876, lng: -66.1542
-    },
-    {
-      id: 'rep-5',
-      title: 'Recolección de desechos completada en muelle',
-      category: 'Aseo urbano',
-      sector: 'Carenero',
-      reference: 'Muelle pesquero y embarcadero de lanchas Carenero',
-      impact: 'Bajo',
-      status: 'Resuelto',
-      description: 'Cuadrilla municipal realizó limpieza y despeje total de contenedores.',
-      confirmations: 12,
-      lat: 10.5264, lng: -66.1128
-    }
+    { id: 'rep-1', title: 'Bote de aguas blancas en tubería matriz', category: 'Agua', sector: 'Higuerote Centro', reference: 'Plaza Bolívar de Higuerote, Av. Rotival', impact: 'Alto', status: 'En proceso', description: 'Filtración fuerte desde hace 4 días que reduce la presión en viviendas cercanas.', confirmations: 24, lat: 10.4841, lng: -66.1048 },
+    { id: 'rep-2', title: 'Fluctuaciones de voltaje y fase caída', category: 'Electricidad', sector: 'Tacarigua', reference: 'Sector La Fundación, vía principal de Tacarigua', impact: 'Crítico', status: 'Reportado', description: 'Dos calles sin fase 220V desde anoche tras fuerte brisa.', confirmations: 31, lat: 10.4548, lng: -66.1665 },
+    { id: 'rep-3', title: 'Tramo de vialidad socavado hacia la costa', category: 'Vialidad', sector: 'Chirimena', reference: 'Curva El Mirador, vía hacia Playa Chirimena', impact: 'Alto', status: 'En revisión', description: 'Hundimiento parcial del borde de la carretera.', confirmations: 15, lat: 10.6062, lng: -66.1575 },
+    { id: 'rep-4', title: 'Postes sin alumbrado en entrada principal', category: 'Alumbrado público', sector: 'Curiepe', reference: 'Puente sobre el Río Curiepe', impact: 'Medio', status: 'Reportado', description: 'Cuatro luminarias apagadas dejan el paso peatonal oscuro.', confirmations: 19, lat: 10.4876, lng: -66.1542 },
+    { id: 'rep-5', title: 'Recolección de desechos completada en muelle', category: 'Aseo urbano', sector: 'Carenero', reference: 'Muelle pesquero de Carenero', impact: 'Bajo', status: 'Resuelto', description: 'Limpieza y despeje de contenedores completado.', confirmations: 12, lat: 10.5264, lng: -66.1128 }
   ],
   businesses: [
-    {
-      id: 'biz-1',
-      name: 'Posada & Traslados Costa Azul',
-      category: 'Turismo y Hospedaje',
-      sector: 'Carenero',
-      availability: 'Abierto hoy',
-      delivery: true,
-      approved: true,
-      phone: '584241509260',
-      description: 'Habitaciones con aire acondicionado, estacionamiento privado vigilado y coordinación de lanchas hacia Buche y Los Totumos.',
-      catalog: [
-        { item: 'Habitación Matrimonial (noche)', price: '$25' },
-        { item: 'Traslado ida y vuelta Playa Buche', price: '$8 / pers' },
-        { item: 'Estacionamiento día completo', price: '$4' }
-      ],
-      lat: 10.5245, lng: -66.1145
-    },
-    {
-      id: 'biz-2',
-      name: 'Sabores de Barlovento (Cafunga y Dulces)',
-      category: 'Gastronomía Local',
-      sector: 'Curiepe',
-      availability: 'Abierto hoy',
-      delivery: true,
-      approved: true,
-      phone: '584120001122',
-      description: 'Dulcería criolla tradicional de Curiepe hecha al fogón: cafunga, majarete, conservas de coco con papelón y arroz con coco.',
-      catalog: [
-        { item: 'Combo 4 Cafungas tradicionales', price: '$3' },
-        { item: 'Majarete artesanal (porción)', price: '$2' },
-        { item: 'Bandeja surtida de dulces', price: '$6' }
-      ],
-      lat: 10.4895, lng: -66.1566
-    },
-    {
-      id: 'biz-3',
-      name: 'Pescadería El Faro de Higuerote',
-      category: 'Alimentos y Pesca',
-      sector: 'Higuerote Centro',
-      availability: 'Abierto hoy',
-      delivery: true,
-      approved: true,
-      phone: '584140003344',
-      description: 'Pescado fresco recién desembarcado todos los días. Limpieza y fileteado al momento con entrega a domicilio.',
-      catalog: [
-        { item: 'Pargo rojo fresco (1 kg)', price: '$7.50' },
-        { item: 'Carite en ruedas (1 kg)', price: '$6.50' },
-        { item: 'Camarón limpio (500 g)', price: '$6.00' }
-      ],
-      lat: 10.4820, lng: -66.1032
-    },
-    {
-      id: 'biz-4',
-      name: 'Inversiones y Repuestos Tacarigua',
-      category: 'Comercio y Servicios',
-      sector: 'Tacarigua',
-      availability: 'Abierto hoy',
-      delivery: false,
-      approved: true,
-      phone: '584240005566',
-      description: 'Aceites minerales y sintéticos, filtros, baterías y servicio rápido de cambio de aceite en la vía principal de Tacarigua.',
-      catalog: [
-        { item: 'Aceite Mineral 15W-40 (Litro)', price: '$6' },
-        { item: 'Filtro de aceite universal', price: '$5' },
-        { item: 'Revisión de tren delantero', price: '$10' }
-      ],
-      lat: 10.4528, lng: -66.1688
-    },
-    {
-      id: 'biz-5',
-      name: 'Surf & Tabla Chirimena',
-      category: 'Turismo y Deporte',
-      sector: 'Chirimena',
-      availability: 'Fines de semana',
-      delivery: false,
-      approved: false,
-      phone: '584160007788',
-      description: 'Alquiler de tablas de surf y bodyboard, clases para principiantes y toldos frente a la playa.',
-      catalog: [
-        { item: 'Alquiler tabla (2 horas)', price: '$8' },
-        { item: 'Clase personalizada 1h', price: '$15' }
-      ],
-      lat: 10.6095, lng: -66.1602
-    }
+    { id: 'biz-1', name: 'Posada & Traslados Costa Azul', category: 'Turismo y Hospedaje', sector: 'Carenero', availability: 'Abierto hoy', delivery: true, approved: true, phone: '584241509260', description: 'Habitaciones con aire, estacionamiento privado y lanchas a Playa Buche.', catalog: [{ item: 'Habitación Matrimonial', price: '$25' }, { item: 'Traslado Playa Buche', price: '$8 / pers' }], lat: 10.5245, lng: -66.1145 },
+    { id: 'biz-2', name: 'Sabores de Barlovento', category: 'Gastronomía Local', sector: 'Curiepe', availability: 'Abierto hoy', delivery: true, approved: true, phone: '584120001122', description: 'Cafunga tradicional, majarete y conservas de coco hechas al fogón.', catalog: [{ item: 'Combo 4 Cafungas', price: '$3' }, { item: 'Majarete porción', price: '$2' }], lat: 10.4895, lng: -66.1566 },
+    { id: 'biz-3', name: 'Pescadería El Faro de Higuerote', category: 'Alimentos y Pesca', sector: 'Higuerote Centro', availability: 'Abierto hoy', delivery: true, approved: true, phone: '584140003344', description: 'Pescado fresco del día con limpieza y entrega a domicilio.', catalog: [{ item: 'Pargo rojo (1 kg)', price: '$7.50' }, { item: 'Carite (1 kg)', price: '$6.50' }], lat: 10.4820, lng: -66.1032 },
+    { id: 'biz-4', name: 'Inversiones y Repuestos Tacarigua', category: 'Comercio y Servicios', sector: 'Tacarigua', availability: 'Abierto hoy', delivery: false, approved: true, phone: '584240005566', description: 'Aceites, filtros, baterías y servicio rápido en Tacarigua.', catalog: [{ item: 'Aceite Mineral 15W-40 (L)', price: '$6' }, { item: 'Filtro de aceite', price: '$5' }], lat: 10.4528, lng: -66.1688 },
+    { id: 'biz-5', name: 'Surf & Tabla Chirimena', category: 'Turismo y Deporte', sector: 'Chirimena', availability: 'Fines de semana', delivery: false, approved: false, phone: '584160007788', description: 'Alquiler de tablas y clases de surf frente a la playa.', catalog: [{ item: 'Alquiler tabla (2h)', price: '$8' }], lat: 10.6095, lng: -66.1602 }
   ]
 };
 
-// ==========================================
-// 3. INICIALIZACIÓN DEL MAPA REAL (LEAFLET)
-// ==========================================
-let map, streetLayer, satLayer, markersLayerGroup, tempMarker = null;
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+const mapWrapper = document.getElementById('mapWrapper');
 
-function initRealMap() {
-  // Centrado en el Municipio Brión (entre Tacarigua, Curiepe e Higuerote)
-  map = L.map('realMap', {
-    center: [10.4950, -66.1350],
-    zoom: 12,
-    zoomControl: true
-  });
+let mapView = { centerLat: 10.5050, centerLng: -66.1420, zoom: 12.4 };
+const tileCache = new Map();
+let isDraggingMap = false;
+let isDraggingPin = false;
+let dragStart = { x: 0, y: 0 };
+let hitTargets = [];
 
-  // Capa estilo Google Maps (Calles, carreteras, ríos, barrios)
-  streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    maxZoom: 19
-  }).addTo(map);
+function resizeCanvas() {
+  const rect = mapWrapper.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, rect.width * dpr);
+  canvas.height = Math.max(1, rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawMap();
+}
+window.addEventListener('resize', resizeCanvas);
 
-  // Capa Satelital real (Esri World Imagery)
-  satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    attribution: 'Tiles &copy; Esri',
-    maxZoom: 18
-  });
-
-  markersLayerGroup = L.layerGroup().addTo(map);
-
-  // Coordenadas GPS en vivo al mover el ratón
-  map.on('mousemove', (e) => {
-    const { lat, lng } = e.latlng;
-    const sec = detectNearestSector(lat, lng);
-    document.getElementById('coordsDisplay').textContent =
-      `${lat.toFixed(4)}° N, ${Math.abs(lng).toFixed(4)}° O • Zona: ${sec}`;
-  });
-
-  // Clic en el mapa en modo reporte
-  map.on('click', (e) => {
-    if (state.reportingMode) {
-      placeTempPin(e.latlng.lat, e.latlng.lng, true);
-    }
-  });
-
-  // Doble clic en el mapa inicia reporte directo en esa calle
-  map.on('dblclick', (e) => {
-    placeTempPin(e.latlng.lat, e.latlng.lng, true);
-  });
+function latLngToWorld(lat, lng, zoom) {
+  const scale = 256 * Math.pow(2, zoom);
+  const x = ((lng + 180) / 360) * scale;
+  const sinLat = Math.sin((lat * Math.PI) / 180);
+  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+  return { x, y };
 }
 
-function setMapStyle(style) {
+function worldToLatLng(wx, wy, zoom) {
+  const scale = 256 * Math.pow(2, zoom);
+  const lng = (wx / scale) * 360 - 180;
+  const n = Math.PI - (2 * Math.PI * wy) / scale;
+  const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return { lat, lng };
+}
+
+function latLngToScreen(lat, lng) {
+  const rect = mapWrapper.getBoundingClientRect();
+  const centerW = latLngToWorld(mapView.centerLat, mapView.centerLng, mapView.zoom);
+  const ptW = latLngToWorld(lat, lng, mapView.zoom);
+  return { x: rect.width / 2 + (ptW.x - centerW.x), y: rect.height / 2 + (ptW.y - centerW.y) };
+}
+
+function screenToLatLng(sx, sy) {
+  const rect = mapWrapper.getBoundingClientRect();
+  const centerW = latLngToWorld(mapView.centerLat, mapView.centerLng, mapView.zoom);
+  return worldToLatLng(centerW.x + (sx - rect.width / 2), centerW.y + (sy - rect.height / 2), mapView.zoom);
+}
+
+function getTileImage(z, x, y, style) {
+  const maxTile = Math.pow(2, z);
+  if (x < 0 || y < 0 || x >= maxTile || y >= maxTile) return null;
+  const key = `${style}-${z}-${x}-${y}`;
+  if (tileCache.has(key)) return tileCache.get(key);
+
+  const img = new Image();
+  const entry = { img, loaded: false, error: false };
+  tileCache.set(key, entry);
+
+  img.onload = () => {
+    entry.loaded = true;
+    drawMap();
+  };
+  img.onerror = () => {
+    entry.error = true;
+  };
+
   if (style === 'sat') {
-    map.removeLayer(streetLayer);
-    satLayer.addTo(map);
-    document.getElementById('btnMapSat').classList.add('active');
-    document.getElementById('btnMapStreets').classList.remove('active');
+    img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   } else {
-    map.removeLayer(satLayer);
-    streetLayer.addTo(map);
-    document.getElementById('btnMapStreets').classList.add('active');
-    document.getElementById('btnMapSat').classList.remove('active');
+    const sub = ['a', 'b', 'c'][(x + y) % 3];
+    img.src = `https://${sub}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
   }
+  return entry;
 }
 
-function detectNearestSector(lat, lng) {
-  let nearest = SECTORS[0];
-  let minDist = Infinity;
-  for (const s of SECTORS) {
-    const d = Math.hypot(s.lat - lat, s.lng - lng);
-    if (d < minDist) {
-      minDist = d;
-      nearest = s;
-    }
-  }
-  return nearest.name;
-}
-
-function flyToSector(name) {
-  const s = SECTORS.find(sec => sec.name === name);
-  if (s) {
-    map.flyTo([s.lat, s.lng], s.zoom, { duration: 0.9 });
-    document.getElementById('sectorFilter').value = s.name;
-    renderSidebar();
-  }
-}
-
-// ==========================================
-// 4. MODO REPORTE EN MAPA REAL
-// ==========================================
-function toggleReportMode() {
-  if (state.reportingMode) {
-    cancelReportMode();
-  } else {
-    state.reportingMode = true;
-    map.doubleClickZoom.disable();
-    document.getElementById('mapWrapper').classList.add('reporting-cursor');
-    document.getElementById('reportGuide').classList.add('visible');
-    document.getElementById('btnToggleReportMode').classList.add('active');
-    document.getElementById('btnReportText').textContent = 'Toca el mapa...';
-    showToast('Toca la calle o esquina exacta donde ocurre la falla');
-  }
-}
-
-function cancelReportMode() {
-  state.reportingMode = false;
-  state.tempCoords = null;
-  map.doubleClickZoom.enable();
-  document.getElementById('mapWrapper').classList.remove('reporting-cursor');
-  document.getElementById('reportGuide').classList.remove('visible');
-  document.getElementById('btnToggleReportMode').classList.remove('active');
-  document.getElementById('btnReportText').textContent = 'Reportar falla';
-  if (tempMarker) {
-    map.removeLayer(tempMarker);
-    tempMarker = null;
-  }
-  if (state.activeTab === 'new_report') switchTab('reports');
-}
-
-function placeTempPin(lat, lng, openForm = true) {
-  const sector = detectNearestSector(lat, lng);
-  state.tempCoords = { lat, lng, sector };
-
-  const pinIcon = L.divIcon({
-    className: '',
-    html: `<div class="custom-pin" style="width:32px; height:32px; background:#ef4444;"><span>📍</span></div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 32]
-  });
-
-  if (tempMarker) {
-    tempMarker.setLatLng([lat, lng]);
-  } else {
-    tempMarker = L.marker([lat, lng], { icon: pinIcon, draggable: true }).addTo(map);
-    tempMarker.on('dragend', (ev) => {
-      const pos = ev.target.getLatLng();
-      const newSec = detectNearestSector(pos.lat, pos.lng);
-      state.tempCoords = { lat: pos.lat, lng: pos.lng, sector: newSec };
-      const chip = document.getElementById('repCoordChip');
-      const sel = document.getElementById('repSector');
-      if (chip) chip.textContent = `📍 ${pos.lat.toFixed(4)}° N, ${Math.abs(pos.lng).toFixed(4)}° O`;
-      if (sel) sel.value = newSec;
-    });
-  }
-
-  if (openForm) {
-    state.reportingMode = false;
-    map.doubleClickZoom.enable();
-    document.getElementById('mapWrapper').classList.remove('reporting-cursor');
-    document.getElementById('reportGuide').classList.remove('visible');
-    document.getElementById('btnToggleReportMode').classList.remove('active');
-    document.getElementById('btnReportText').textContent = 'Reportar falla';
-
-    state.activeTab = 'new_report';
-    updateTabsUI();
-    renderSidebar();
-  }
-}
-
-// ==========================================
-// 5. MARCADORES EN EL MAPA REAL
-// ==========================================
 function getStatusColor(status) {
   switch (status) {
     case 'Reportado': return '#ef4444';
@@ -923,91 +622,394 @@ function getStatusColor(status) {
   }
 }
 
-function renderMarkers() {
-  markersLayerGroup.clearLayers();
+function drawMap() {
+  const rect = mapWrapper.getBoundingClientRect();
+  const W = rect.width;
+  const H = rect.height;
+  if (!W || !H) return;
+
+  const isSat = state.mapStyle === 'sat';
+  ctx.fillStyle = isSat ? '#082f49' : '#bae6fd';
+  ctx.fillRect(0, 0, W, H);
+
+  drawVectorBase(W, H, isSat);
+
+  const tileZ = Math.min(18, Math.max(10, Math.round(mapView.zoom)));
+  const scaleFactor = Math.pow(2, mapView.zoom - tileZ);
+  const tileSize = 256 * scaleFactor;
+  const centerW = latLngToWorld(mapView.centerLat, mapView.centerLng, tileZ);
+  const topLeftWx = centerW.x - (W / 2) / scaleFactor;
+  const topLeftWy = centerW.y - (H / 2) / scaleFactor;
+
+  const startTileX = Math.floor(topLeftWx / 256);
+  const startTileY = Math.floor(topLeftWy / 256);
+  const endTileX = Math.floor((topLeftWx + W / scaleFactor) / 256);
+  const endTileY = Math.floor((topLeftWy + H / scaleFactor) / 256);
+
+  for (let tx = startTileX; tx <= endTileX; tx++) {
+    for (let ty = startTileY; ty <= endTileY; ty++) {
+      const tile = getTileImage(tileZ, tx, ty, state.mapStyle);
+      if (tile && tile.loaded) {
+        const dx = (tx * 256 - topLeftWx) * scaleFactor;
+        const dy = (ty * 256 - topLeftWy) * scaleFactor;
+        ctx.drawImage(tile.img, dx, dy, tileSize + 0.6, tileSize + 0.6);
+      }
+    }
+  }
+
+  drawVectorLabels(isSat);
+  drawMarkers();
+}
+
+function drawVectorBase(W, H, isSat) {
+  ctx.strokeStyle = isSat ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  ctx.beginPath();
+  COASTLINE.forEach((pt, idx) => {
+    const s = latLngToScreen(pt[0], pt[1]);
+    if (idx === 0) ctx.moveTo(s.x, s.y);
+    else ctx.lineTo(s.x, s.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = isSat ? '#14532d' : '#f1f5f9';
+  ctx.fill();
+  ctx.strokeStyle = isSat ? '#22c55e' : '#64748b';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  SECTORS.forEach(sec => {
+    const s = latLngToScreen(sec.lat, sec.lng);
+    const radius = 24 * Math.pow(2, mapView.zoom - 12);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = isSat ? 'rgba(134, 239, 172, 0.16)' : 'rgba(203, 213, 225, 0.55)';
+    ctx.fill();
+  });
+
+  RIVERS.forEach(r => {
+    ctx.beginPath();
+    r.pts.forEach((pt, idx) => {
+      const s = latLngToScreen(pt[0], pt[1]);
+      if (idx === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.strokeStyle = isSat ? '#0284c7' : '#38bdf8';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  });
+
+  ROADS.forEach(road => {
+    ctx.beginPath();
+    road.pts.forEach((pt, idx) => {
+      const s = latLngToScreen(pt[0], pt[1]);
+      if (idx === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = road.major ? '#d97706' : '#94a3b8';
+    ctx.lineWidth = road.major ? 6.5 : 4;
+    ctx.stroke();
+
+    ctx.strokeStyle = road.major ? '#fde68a' : '#ffffff';
+    ctx.lineWidth = road.major ? 4 : 2.2;
+    ctx.stroke();
+  });
+}
+
+function drawVectorLabels(isSat) {
+  ctx.textAlign = 'center';
+  const seaPos = latLngToScreen(10.555, -66.068);
+  ctx.fillStyle = isSat ? 'rgba(255,255,255,0.82)' : '#0369a1';
+  ctx.font = '700 13px sans-serif';
+  ctx.fillText('MAR CARIBE', seaPos.x, seaPos.y);
+
+  SECTORS.forEach(sec => {
+    const s = latLngToScreen(sec.lat, sec.lng);
+    ctx.font = '700 12px sans-serif';
+    const textW = ctx.measureText(sec.name).width;
+    ctx.fillStyle = isSat ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.88)';
+    ctx.fillRect(s.x - textW / 2 - 4, s.y + 10, textW + 8, 16);
+    ctx.fillStyle = isSat ? '#f8fafc' : '#0f172a';
+    ctx.fillText(sec.name, s.x, s.y + 22);
+  });
+}
+
+function drawMarkers() {
+  hitTargets = [];
   const showReports = state.activeLayer === 'all' || state.activeLayer === 'reports';
   const showBiz = state.activeLayer === 'all' || state.activeLayer === 'biz';
 
-  if (showReports) {
-    state.reports.forEach(rep => {
-      const color = getStatusColor(rep.status);
-      const isSelected = state.selectedItemId === rep.id;
-      const size = isSelected ? 34 : 28;
+  if (showBiz) {
+    state.businesses.filter(b => b.approved).forEach(biz => {
+      const s = latLngToScreen(biz.lat, biz.lng);
+      const isSel = state.selectedItemId === biz.id;
+      const r = isSel ? 15 : 12;
 
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="custom-pin" style="width:${size}px; height:${size}px; background:${color};"><span>!</span></div>`,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size]
-      });
+      if (isSel) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(124, 58, 237, 0.25)';
+        ctx.fill();
+      }
 
-      const marker = L.marker([rep.lat, rep.lng], { icon })
-        .bindTooltip(`<strong>${rep.title}</strong><br>${rep.sector} (${rep.status})`, { direction: 'top', offset: [0, -24] })
-        .on('click', () => {
-          state.selectedItemId = rep.id;
-          switchTab('reports');
-          renderMarkers();
-          scrollToSelectedCard();
-        });
+      ctx.fillStyle = '#7c3aed';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(s.x - r, s.y - r, r * 2, r * 2, 6);
+      ctx.fill();
+      ctx.stroke();
 
-      markersLayerGroup.addLayer(marker);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🏪', s.x, s.y + 1);
+
+      hitTargets.push({ type: 'biz', item: biz, x: s.x, y: s.y, r: 18 });
     });
   }
 
-  if (showBiz) {
-    state.businesses.filter(b => b.approved).forEach(biz => {
-      const isSelected = state.selectedItemId === biz.id;
-      const size = isSelected ? 34 : 28;
+  if (showReports) {
+    state.reports.forEach(rep => {
+      const s = latLngToScreen(rep.lat, rep.lng);
+      const isSel = state.selectedItemId === rep.id;
+      const color = getStatusColor(rep.status);
 
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="biz-pin" style="width:${size}px; height:${size}px;">🏪</div>`,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2]
-      });
+      if (isSel) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - 12, 23, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.fill();
+      }
 
-      const marker = L.marker([biz.lat, biz.lng], { icon })
-        .bindTooltip(`<strong>${biz.name}</strong><br>${biz.sector} • ${biz.availability}`, { direction: 'top', offset: [0, -14] })
-        .on('click', () => {
-          state.selectedItemId = biz.id;
-          switchTab('biz');
-          renderMarkers();
-          scrollToSelectedCard();
-        });
-
-      markersLayerGroup.addLayer(marker);
+      drawPinShape(s.x, s.y, color, '!', isSel ? 1.2 : 1);
+      hitTargets.push({ type: 'report', item: rep, x: s.x, y: s.y - 14, r: 18 });
     });
+  }
+
+  if (state.tempCoords) {
+    const s = latLngToScreen(state.tempCoords.lat, state.tempCoords.lng);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+    ctx.fill();
+    drawPinShape(s.x, s.y, '#dc2626', '📍', 1.25);
+  }
+}
+
+function drawPinShape(x, y, color, symbol, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-10, -12, -13, -20, -13, -27);
+  ctx.arc(0, -27, 13, Math.PI, 0, false);
+  ctx.bezierCurveTo(13, -20, 10, -12, 0, 0);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(symbol, 0, -27);
+  ctx.restore();
+}
+
+function changeZoom(delta) {
+  mapView.zoom = Math.min(18, Math.max(11, mapView.zoom + delta * 0.75));
+  drawMap();
+}
+
+function resetView() {
+  mapView.centerLat = 10.5050;
+  mapView.centerLng = -66.1420;
+  mapView.zoom = 12.4;
+  drawMap();
+}
+
+function flyToSector(name) {
+  const s = SECTORS.find(sec => sec.name === name);
+  if (s) {
+    mapView.centerLat = s.lat;
+    mapView.centerLng = s.lng;
+    mapView.zoom = s.zoom;
+    document.getElementById('sectorFilter').value = s.name;
+    drawMap();
+    renderSidebar();
+  }
+}
+
+function setMapStyle(style) {
+  state.mapStyle = style;
+  document.getElementById('btnMapStreets').classList.toggle('active', style === 'streets');
+  document.getElementById('btnMapSat').classList.toggle('active', style === 'sat');
+  drawMap();
+}
+
+function detectNearestSector(lat, lng) {
+  let nearest = SECTORS[0];
+  let minDist = Infinity;
+  for (const s of SECTORS) {
+    const d = Math.hypot(s.lat - lat, s.lng - lng);
+    if (d < minDist) { minDist = d; nearest = s; }
+  }
+  return nearest.name;
+}
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  changeZoom(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+
+  if (state.tempCoords) {
+    const pinS = latLngToScreen(state.tempCoords.lat, state.tempCoords.lng);
+    if (Math.hypot(sx - pinS.x, sy - (pinS.y - 16)) < 26) {
+      isDraggingPin = true;
+      return;
+    }
+  }
+
+  if (state.reportingMode) {
+    const coords = screenToLatLng(sx, sy);
+    placeTempPin(coords.lat, coords.lng, true);
+    return;
+  }
+
+  for (let i = hitTargets.length - 1; i >= 0; i--) {
+    const t = hitTargets[i];
+    if (Math.hypot(sx - t.x, sy - t.y) <= t.r) {
+      state.selectedItemId = t.item.id;
+      switchTab(t.type === 'biz' ? 'biz' : 'reports');
+      drawMap();
+      scrollToSelectedCard();
+      return;
+    }
+  }
+
+  isDraggingMap = true;
+  mapWrapper.classList.add('grabbing');
+  dragStart = { x: sx, y: sy };
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+
+  const coords = screenToLatLng(sx, sy);
+  const sec = detectNearestSector(coords.lat, coords.lng);
+  document.getElementById('coordsDisplay').textContent =
+    `${coords.lat.toFixed(4)}° N, ${Math.abs(coords.lng).toFixed(4)}° O • Zona: ${sec}`;
+
+  if (isDraggingPin && state.tempCoords) {
+    placeTempPin(coords.lat, coords.lng, false);
+    return;
+  }
+
+  if (!isDraggingMap) return;
+  const dx = sx - dragStart.x;
+  const dy = sy - dragStart.y;
+  dragStart = { x: sx, y: sy };
+
+  const centerW = latLngToWorld(mapView.centerLat, mapView.centerLng, mapView.zoom);
+  const nextCenter = worldToLatLng(centerW.x - dx, centerW.y - dy, mapView.zoom);
+  mapView.centerLat = nextCenter.lat;
+  mapView.centerLng = nextCenter.lng;
+  drawMap();
+});
+
+canvas.addEventListener('pointerup', () => {
+  isDraggingMap = false;
+  isDraggingPin = false;
+  mapWrapper.classList.remove('grabbing');
+});
+
+canvas.addEventListener('dblclick', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const coords = screenToLatLng(e.clientX - rect.left, e.clientY - rect.top);
+  placeTempPin(coords.lat, coords.lng, true);
+});
+
+function toggleReportMode() {
+  if (state.reportingMode) {
+    cancelReportMode();
+  } else {
+    state.reportingMode = true;
+    mapWrapper.classList.add('reporting-mode');
+    document.getElementById('reportGuide').classList.add('visible');
+    document.getElementById('btnToggleReportMode').classList.add('active');
+    document.getElementById('btnReportText').textContent = 'Toca el mapa...';
+    showToast('Toca el lugar de la falla en el mapa');
+  }
+}
+
+function cancelReportMode() {
+  state.reportingMode = false;
+  state.tempCoords = null;
+  mapWrapper.classList.remove('reporting-mode');
+  document.getElementById('reportGuide').classList.remove('visible');
+  document.getElementById('btnToggleReportMode').classList.remove('active');
+  document.getElementById('btnReportText').textContent = 'Reportar falla';
+  drawMap();
+  if (state.activeTab === 'new_report') switchTab('reports');
+}
+
+function placeTempPin(lat, lng, openForm = true) {
+  const sector = detectNearestSector(lat, lng);
+  state.tempCoords = { lat, lng, sector };
+  drawMap();
+
+  if (openForm) {
+    state.reportingMode = false;
+    mapWrapper.classList.remove('reporting-mode');
+    document.getElementById('reportGuide').classList.remove('visible');
+    document.getElementById('btnToggleReportMode').classList.remove('active');
+    document.getElementById('btnReportText').textContent = 'Reportar falla';
+    state.activeTab = 'new_report';
+    updateTabsUI();
+    renderSidebar();
+  } else {
+    const chip = document.getElementById('repCoordChip');
+    const sel = document.getElementById('repSector');
+    if (chip) chip.textContent = `📍 ${lat.toFixed(4)}° N, ${Math.abs(lng).toFixed(4)}° O`;
+    if (sel) sel.value = sector;
   }
 }
 
 function setLayer(layer) {
   state.activeLayer = layer;
-  document.querySelectorAll('.pill-btn[data-layer]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.layer === layer);
-  });
-  renderMarkers();
+  document.querySelectorAll('.pill-btn[data-layer]').forEach(btn => btn.classList.toggle('active', btn.dataset.layer === layer));
+  drawMap();
 }
 
-// ==========================================
-// 6. PANEL LATERAL, FILTROS Y GESTIÓN
-// ==========================================
 function populateFilters() {
-  const secSelect = document.getElementById('sectorFilter');
-  secSelect.innerHTML = '<option value="Todos">Todos los sectores</option>' +
+  document.getElementById('sectorFilter').innerHTML = '<option value="Todos">Todos los sectores</option>' +
     SECTORS.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
-
-  const quickbar = document.getElementById('sectorQuickbar');
-  quickbar.innerHTML = SECTORS.map(s =>
+  document.getElementById('sectorQuickbar').innerHTML = SECTORS.map(s =>
     `<button class="sector-chip" onclick="flyToSector('${s.name}')">📍 ${s.name}</button>`
   ).join('');
-
   updateCategoryOptions();
 }
 
 function updateCategoryOptions() {
-  const catSelect = document.getElementById('categoryFilter');
   const list = state.activeTab === 'biz' ? BIZ_CATEGORIES : REPORT_CATEGORIES;
-  catSelect.innerHTML = '<option value="Todas">Todas las categorías</option>' +
+  document.getElementById('categoryFilter').innerHTML = '<option value="Todas">Todas las categorías</option>' +
     list.map(c => `<option value="${c}">${c}</option>`).join('');
 }
 
@@ -1019,12 +1021,8 @@ function switchTab(tab) {
 }
 
 function updateTabsUI() {
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
-  });
-  const filtersBox = document.getElementById('filtersBox');
-  filtersBox.style.display = (state.activeTab === 'reports' || state.activeTab === 'biz') ? 'flex' : 'none';
-
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.activeTab));
+  document.getElementById('filtersBox').style.display = (state.activeTab === 'reports' || state.activeTab === 'biz') ? 'flex' : 'none';
   document.getElementById('countReports').textContent = state.reports.length;
   document.getElementById('countBiz').textContent = state.businesses.filter(b => b.approved).length;
 }
@@ -1035,14 +1033,8 @@ function renderSidebar() {
   const sectorVal = document.getElementById('sectorFilter').value;
   const catVal = document.getElementById('categoryFilter').value;
 
-  if (state.activeTab === 'new_report') {
-    renderNewReportForm(body);
-    return;
-  }
-  if (state.activeTab === 'new_biz') {
-    renderNewBizForm(body);
-    return;
-  }
+  if (state.activeTab === 'new_report') { renderNewReportForm(body); return; }
+  if (state.activeTab === 'new_biz') { renderNewBizForm(body); return; }
 
   if (state.activeTab === 'reports') {
     const filtered = state.reports.filter(r => {
@@ -1052,7 +1044,7 @@ function renderSidebar() {
       return matchSector && matchCat && matchText;
     });
 
-    if (filtered.length === 0) {
+    if (!filtered.length) {
       body.innerHTML = `<div style="text-align:center; padding:28px 12px; color:var(--text-muted);"><p style="margin-bottom:10px;">Sin reportes con estos filtros.</p><button class="btn btn-primary btn-sm" onclick="resetFilters()">Ver todos</button></div>`;
       return;
     }
@@ -1072,9 +1064,7 @@ function renderSidebar() {
             <span>🏷️ ${r.category}</span>
             <span>⚡ Impacto: <strong>${r.impact}</strong></span>
           </div>
-          <div class="card-desc">
-            <strong>Ref:</strong> ${r.reference}<br>${r.description}
-          </div>
+          <div class="card-desc"><strong>Ref:</strong> ${r.reference}<br>${r.description}</div>
           <div class="card-footer" onclick="event.stopPropagation()">
             <button class="btn btn-sm ${isConfirmed ? 'btn-primary' : 'btn-secondary'}" onclick="confirmReport('${r.id}')">
               👍 ${isConfirmed ? 'Confirmado' : 'Confirmo que ocurre'} (${r.confirmations})
@@ -1083,8 +1073,7 @@ function renderSidebar() {
               ${['Reportado', 'En revisión', 'En proceso', 'Resuelto'].map(st => `<option value="${st}" ${r.status === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>
           </div>
-        </div>
-      `;
+        </div>`;
     }).join('');
   }
 
@@ -1098,16 +1087,11 @@ function renderSidebar() {
       return matchSector && matchCat && matchText;
     });
 
-    const headerBtn = `
-      <div style="display:flex; justify-content:space-between; align-items:center; background:#f0fdfa; padding:10px 12px; border-radius:10px; border:1px solid #99f6e4;">
-        <span style="font-size:0.8rem; font-weight:600; color:#115e59;">¿Emprendes en el Municipio Brión?</span>
-        <button class="btn btn-primary btn-sm" onclick="switchTab('new_biz')">+ Registrar</button>
-      </div>
-    `;
+    const headerBtn = `<div style="display:flex; justify-content:space-between; align-items:center; background:#f0fdfa; padding:10px 12px; border-radius:10px; border:1px solid #99f6e4;"><span style="font-size:0.8rem; font-weight:600; color:#115e59;">¿Emprendes en el Municipio Brión?</span><button class="btn btn-primary btn-sm" onclick="switchTab('new_biz')">+ Registrar</button></div>`;
 
     const cardsHtml = filtered.map(b => {
       const isSelected = state.selectedItemId === b.id;
-      const waMsg = encodeURIComponent(`Hola *${b.name}*, vi tu negocio en *Brión Conecta* (${b.sector}) y quisiera hacer una consulta.`);
+      const waMsg = encodeURIComponent(`Hola *${b.name}*, vi tu negocio en *Brión Conecta* (${b.sector}).`);
       return `
         <div class="card ${isSelected ? 'selected' : ''}" id="card-${b.id}" onclick="selectItem('${b.id}', ${b.lat}, ${b.lng})">
           <div class="card-header">
@@ -1126,72 +1110,33 @@ function renderSidebar() {
           </div>
           <div class="card-footer" onclick="event.stopPropagation()">
             <span style="font-size:0.74rem; color:var(--text-muted);">Clic para ubicar</span>
-            <a href="https://wa.me/${b.phone}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
-              💬 WhatsApp
-            </a>
+            <a href="https://wa.me/${b.phone}?text=${waMsg}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 WhatsApp</a>
           </div>
-        </div>
-      `;
+        </div>`;
     }).join('');
 
     body.innerHTML = headerBtn + (cardsHtml || '<p style="text-align:center; color:var(--text-muted); padding:20px;">Sin resultados.</p>');
   }
 
-  if (state.activeTab === 'admin') {
-    renderAdminPanel(body);
-  }
+  if (state.activeTab === 'admin') renderAdminPanel(body);
 }
 
 function renderNewReportForm(body) {
   const c = state.tempCoords || { lat: 10.4832, lng: -66.1054, sector: 'Higuerote Centro' };
   body.innerHTML = `
     <div class="form-card">
-      <h3>📍 Reportar Falla en esta Ubicación</h3>
-      <div class="coord-chip">
-        <span id="repCoordChip">📍 ${c.lat.toFixed(4)}° N, ${Math.abs(c.lng).toFixed(4)}° O</span>
-        <span style="font-size:0.7rem;">Puedes arrastrar el pin</span>
-      </div>
+      <h3>📍 Reportar Falla</h3>
+      <div class="coord-chip"><span id="repCoordChip">📍 ${c.lat.toFixed(4)}° N, ${Math.abs(c.lng).toFixed(4)}° O</span><span>Arrastra el pin</span></div>
       <form onsubmit="submitNewReport(event)">
-        <div class="form-group">
-          <label>Sector</label>
-          <select id="repSector" class="form-control">
-            ${SECTORS.map(s => `<option value="${s.name}" ${s.name === c.sector ? 'selected' : ''}>${s.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Categoría</label>
-          <select id="repCategory" class="form-control" required>
-            ${REPORT_CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Título corto</label>
-          <input type="text" id="repTitle" class="form-control" placeholder="Ej. Bote de agua o falla eléctrica" required>
-        </div>
-        <div class="form-group">
-          <label>Punto de referencia</label>
-          <input type="text" id="repReference" class="form-control" placeholder="Ej. Frente a la escuela / Esquina calle principal" required>
-        </div>
-        <div class="form-group">
-          <label>Nivel de impacto</label>
-          <select id="repImpact" class="form-control">
-            <option value="Bajo">Bajo</option>
-            <option value="Medio" selected>Medio</option>
-            <option value="Alto">Alto</option>
-            <option value="Crítico">Crítico</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Descripción</label>
-          <textarea id="repDesc" class="form-control" rows="3" placeholder="Detalles de la falla..." required></textarea>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <button type="button" class="btn btn-secondary" style="flex:1;" onclick="cancelReportMode()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" style="flex:2;">Publicar Reporte</button>
-        </div>
+        <div class="form-group"><label>Sector</label><select id="repSector" class="form-control">${SECTORS.map(s => `<option value="${s.name}" ${s.name === c.sector ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Categoría</label><select id="repCategory" class="form-control">${REPORT_CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Título corto</label><input type="text" id="repTitle" class="form-control" required></div>
+        <div class="form-group"><label>Punto de referencia</label><input type="text" id="repReference" class="form-control" required></div>
+        <div class="form-group"><label>Impacto</label><select id="repImpact" class="form-control"><option value="Bajo">Bajo</option><option value="Medio" selected>Medio</option><option value="Alto">Alto</option><option value="Crítico">Crítico</option></select></div>
+        <div class="form-group"><label>Descripción</label><textarea id="repDesc" class="form-control" rows="3" required></textarea></div>
+        <div style="display:flex; gap:8px;"><button type="button" class="btn btn-secondary" style="flex:1;" onclick="cancelReportMode()">Cancelar</button><button type="submit" class="btn btn-primary" style="flex:2;">Publicar</button></div>
       </form>
-    </div>
-  `;
+    </div>`;
 }
 
 function submitNewReport(e) {
@@ -1210,17 +1155,16 @@ function submitNewReport(e) {
     lat: c.lat,
     lng: c.lng
   };
-
   state.reports.unshift(newRep);
   state.confirmedIds.add(newRep.id);
   state.selectedItemId = newRep.id;
-  if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
   state.tempCoords = null;
-
+  mapView.centerLat = newRep.lat;
+  mapView.centerLng = newRep.lng;
+  mapView.zoom = 15;
   switchTab('reports');
-  renderMarkers();
-  map.flyTo([newRep.lat, newRep.lng], 16);
-  showToast('✅ Reporte publicado en el mapa');
+  drawMap();
+  showToast('✅ Reporte publicado');
 }
 
 function renderNewBizForm(body) {
@@ -1228,63 +1172,24 @@ function renderNewBizForm(body) {
     <div class="form-card">
       <h3>🏪 Registrar Emprendimiento</h3>
       <form onsubmit="submitNewBiz(event)">
-        <div class="form-group">
-          <label>Nombre del negocio</label>
-          <input type="text" id="bizName" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label>Rubro</label>
-          <select id="bizCat" class="form-control">
-            ${BIZ_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Sector</label>
-          <select id="bizSector" class="form-control">
-            ${SECTORS.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>WhatsApp (ej. 584241509260)</label>
-          <input type="text" id="bizPhone" class="form-control" placeholder="584241234567" required>
-        </div>
-        <div class="form-group">
-          <label>Disponibilidad</label>
-          <select id="bizAvail" class="form-control">
-            <option value="Abierto hoy">Abierto hoy</option>
-            <option value="Por encargo">Por encargo</option>
-            <option value="Fines de semana">Fines de semana</option>
-          </select>
-        </div>
-        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-          <input type="checkbox" id="bizDelivery" checked>
-          <label for="bizDelivery" style="margin:0;">Con delivery</label>
-        </div>
-        <div class="form-group">
-          <label>Descripción</label>
-          <textarea id="bizDesc" class="form-control" rows="2" required></textarea>
-        </div>
-        <div class="form-group">
-          <label>Producto estrella y precio</label>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="bizProd1" class="form-control" placeholder="Producto" required>
-            <input type="text" id="bizPrice1" class="form-control" style="max-width:90px;" placeholder="$5" required>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <button type="button" class="btn btn-secondary" style="flex:1;" onclick="switchTab('biz')">Volver</button>
-          <button type="submit" class="btn btn-primary" style="flex:2;">Enviar</button>
-        </div>
+        <div class="form-group"><label>Nombre</label><input type="text" id="bizName" class="form-control" required></div>
+        <div class="form-group"><label>Rubro</label><select id="bizCat" class="form-control">${BIZ_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Sector</label><select id="bizSector" class="form-control">${SECTORS.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>WhatsApp</label><input type="text" id="bizPhone" class="form-control" placeholder="584241234567" required></div>
+        <div class="form-group"><label>Disponibilidad</label><select id="bizAvail" class="form-control"><option value="Abierto hoy">Abierto hoy</option><option value="Por encargo">Por encargo</option><option value="Fines de semana">Fines de semana</option></select></div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;"><input type="checkbox" id="bizDelivery" checked><label for="bizDelivery" style="margin:0;">Con delivery</label></div>
+        <div class="form-group"><label>Descripción</label><textarea id="bizDesc" class="form-control" rows="2" required></textarea></div>
+        <div class="form-group"><label>Producto y precio</label><div style="display:flex; gap:6px;"><input type="text" id="bizProd1" class="form-control" required><input type="text" id="bizPrice1" class="form-control" style="max-width:90px;" placeholder="$5" required></div></div>
+        <div style="display:flex; gap:8px;"><button type="button" class="btn btn-secondary" style="flex:1;" onclick="switchTab('biz')">Volver</button><button type="submit" class="btn btn-primary" style="flex:2;">Enviar</button></div>
       </form>
-    </div>
-  `;
+    </div>`;
 }
 
 function submitNewBiz(e) {
   e.preventDefault();
   const sectorName = document.getElementById('bizSector').value;
   const secObj = SECTORS.find(s => s.name === sectorName) || SECTORS[0];
-  const newBiz = {
+  state.businesses.unshift({
     id: 'biz-' + Date.now(),
     name: document.getElementById('bizName').value.trim(),
     category: document.getElementById('bizCat').value,
@@ -1297,10 +1202,9 @@ function submitNewBiz(e) {
     catalog: [{ item: document.getElementById('bizProd1').value.trim(), price: document.getElementById('bizPrice1').value.trim() }],
     lat: secObj.lat + (Math.random() - 0.5) * 0.004,
     lng: secObj.lng + (Math.random() - 0.5) * 0.004
-  };
-  state.businesses.unshift(newBiz);
+  });
   switchTab('admin');
-  showToast('📋 Enviado a aprobación en Gestión');
+  showToast('📋 Enviado a Gestión');
 }
 
 function renderAdminPanel(body) {
@@ -1313,103 +1217,54 @@ function renderAdminPanel(body) {
       <div class="stat-box"><div class="stat-num" style="color:var(--danger);">${activeReports}</div><div class="stat-lbl">Fallas activas</div></div>
       <div class="stat-box"><div class="stat-num" style="color:var(--success);">${resolvedReports}</div><div class="stat-lbl">Resueltos</div></div>
     </div>
-
     <div class="form-card">
-      <h3>📢 Publicar Aviso Comunitario</h3>
+      <h3>📢 Aviso Comunitario</h3>
       <form onsubmit="publishNotice(event)">
-        <div class="form-group">
-          <select id="noticeSector" class="form-control">
-            <option value="Todo Brión">Todo el Municipio Brión</option>
-            ${SECTORS.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <input type="text" id="noticeText" class="form-control" placeholder="Escribe el aviso en vivo..." required>
-        </div>
-        <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Publicar Aviso</button>
+        <div class="form-group"><select id="noticeSector" class="form-control"><option value="Todo Brión">Todo Brión</option>${SECTORS.map(s => `<option value="${s.name}">${s.name}</option>`).join('')}</select></div>
+        <div class="form-group"><input type="text" id="noticeText" class="form-control" placeholder="Escribe el aviso..." required></div>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Publicar</button>
       </form>
     </div>
-
     <div class="form-card">
-      <h3>🏪 Emprendimientos Pendientes (${pendingBiz.length})</h3>
-      ${pendingBiz.length === 0 ? '<p style="font-size:0.8rem; color:var(--text-muted);">Sin solicitudes pendientes.</p>' :
-        pendingBiz.map(b => `
-          <div style="background:white; padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
-            <div style="font-weight:700; font-size:0.86rem;">${b.name}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">${b.sector} • ${b.category}</div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-primary btn-sm" onclick="approveBiz('${b.id}')">✓ Aprobar</button>
-              <button class="btn btn-secondary btn-sm" onclick="rejectBiz('${b.id}')">Rechazar</button>
-            </div>
-          </div>
-        `).join('')
-      }
+      <h3>🏪 Pendientes (${pendingBiz.length})</h3>
+      ${pendingBiz.length ? pendingBiz.map(b => `<div style="background:#fff; padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;"><div style="font-weight:700;">${b.name}</div><div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;">${b.sector}</div><div style="display:flex; gap:6px;"><button class="btn btn-primary btn-sm" onclick="approveBiz('${b.id}')">✓ Aprobar</button><button class="btn btn-secondary btn-sm" onclick="rejectBiz('${b.id}')">Rechazar</button></div></div>`).join('') : '<p style="font-size:0.8rem; color:var(--text-muted);">Sin pendientes.</p>'}
     </div>
-
     <div class="form-card">
-      <h3>🛠️ Cambiar Estados de Fallas</h3>
-      ${state.reports.map(r => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.title}</div>
-            <div style="font-size:0.72rem; color:var(--text-muted);">${r.sector}</div>
-          </div>
-          <select class="filter-select" style="max-width:120px; padding:4px;" onchange="changeReportStatus('${r.id}', this.value)">
-            ${['Reportado', 'En revisión', 'En proceso', 'Resuelto'].map(st => `<option value="${st}" ${r.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-          </select>
-        </div>
-      `).join('')}
-    </div>
-  `;
+      <h3>🛠️ Estados de Fallas</h3>
+      ${state.reports.map(r => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--border); font-size:0.8rem;"><div style="flex:1; min-width:0;"><div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.title}</div><div style="font-size:0.72rem; color:var(--text-muted);">${r.sector}</div></div><select class="filter-select" style="max-width:120px; padding:4px;" onchange="changeReportStatus('${r.id}', this.value)">${['Reportado', 'En revisión', 'En proceso', 'Resuelto'].map(st => `<option value="${st}" ${r.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>`).join('')}
+    </div>`;
 }
 
-// ==========================================
-// 7. INTERACCIONES
-// ==========================================
 function selectItem(id, lat, lng) {
   state.selectedItemId = id;
-  renderMarkers();
+  mapView.centerLat = lat;
+  mapView.centerLng = lng;
+  mapView.zoom = 15.2;
+  drawMap();
   renderSidebar();
-  map.flyTo([lat, lng], 16, { duration: 0.8 });
 }
 
 function scrollToSelectedCard() {
   setTimeout(() => {
     const el = document.getElementById('card-' + state.selectedItemId);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, 60);
+  }, 50);
 }
 
 function confirmReport(id) {
   if (state.confirmedIds.has(id)) { showToast('Ya confirmaste este reporte'); return; }
   const rep = state.reports.find(r => r.id === id);
-  if (rep) {
-    rep.confirmations += 1;
-    state.confirmedIds.add(id);
-    renderSidebar();
-    showToast('👍 Confirmación sumada');
-  }
+  if (rep) { rep.confirmations += 1; state.confirmedIds.add(id); renderSidebar(); showToast('👍 Confirmación sumada'); }
 }
 
 function changeReportStatus(id, newStatus) {
   const rep = state.reports.find(r => r.id === id);
-  if (rep) {
-    rep.status = newStatus;
-    renderMarkers();
-    renderSidebar();
-    showToast(`Estado actualizado: ${newStatus}`);
-  }
+  if (rep) { rep.status = newStatus; drawMap(); renderSidebar(); showToast(`Estado: ${newStatus}`); }
 }
 
 function approveBiz(id) {
   const biz = state.businesses.find(b => b.id === id);
-  if (biz) {
-    biz.approved = true;
-    updateTabsUI();
-    renderMarkers();
-    renderSidebar();
-    showToast(`✅ ${biz.name} publicado en el mapa`);
-  }
+  if (biz) { biz.approved = true; updateTabsUI(); drawMap(); renderSidebar(); showToast(`✅ ${biz.name} visible`); }
 }
 
 function rejectBiz(id) {
@@ -1423,7 +1278,7 @@ function publishNotice(e) {
   document.getElementById('activeNoticeText').textContent = document.getElementById('noticeText').value.trim();
   document.getElementById('activeNoticeSector').textContent = document.getElementById('noticeSector').value;
   document.getElementById('noticeText').value = '';
-  showToast('📢 Aviso actualizado en vivo');
+  showToast('📢 Aviso publicado');
 }
 
 function resetFilters() {
@@ -1439,15 +1294,13 @@ function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
-// Arranque
-initRealMap();
 populateFilters();
 updateTabsUI();
-renderMarkers();
 renderSidebar();
+resizeCanvas();
 </script>
 </body>
 </html>
